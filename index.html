@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecurePass • Generator</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #09090b;
+      --surface: rgba(255,255,255,0.045);
+      --border:  rgba(255,255,255,0.09);
+      --text:    #f4f4f5;
+      --muted:   #52525b;
+    }
+
+    html, body {
+      height: 100%; overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 500;
+    }
+
+    #matrixCanvas {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none; opacity: 0.18;
+    }
+
+    .wrapper {
+      position: relative; z-index: 1;
+      height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 12px;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%; max-width: 500px;
+      background: var(--surface);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 26px 28px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+
+    /* ── Header ── */
+    .header { display: flex; align-items: center; justify-content: space-between; }
+    .brand  { display: flex; align-items: center; gap: 11px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 12px; font-size: 1.25rem;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      background: linear-gradient(135deg, #ef4444, #3b82f6, #10b981);
+    }
+    .brand-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.3rem; font-weight: 900; line-height: 1; letter-spacing: 0.04em;
+      background: linear-gradient(to right, #f87171, #60a5fa, #34d399, #fbbf24);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .brand-tag { font-size: 0.68rem; color: var(--muted); margin-top: 3px; letter-spacing: 0.06em; font-family: 'Rajdhani', sans-serif; font-weight: 600; }
+    .badge {
+      font-family: 'Rajdhani', sans-serif; font-weight: 600;
+      font-size: 0.68rem; padding: 5px 11px; border-radius: 20px;
+      background: #18181b; border: 1px solid #27272a;
+      display: flex; align-items: center; gap: 6px; color: #a1a1aa; flex-shrink: 0;
+      letter-spacing: 0.05em;
+    }
+    .badge-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #22c55e; animation: blink 1.4s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .divider { height: 1px; background: var(--border); }
+
+    /* ── Slider ── */
+    .slider-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+    .slider-label {
+      font-family: 'Rajdhani', sans-serif; font-weight: 700;
+      font-size: 0.72rem; color: var(--muted); letter-spacing: 0.12em;
+    }
+    .slider-val {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2rem; font-weight: 700; line-height: 1;
+    }
+    input[type=range] { width: 100%; accent-color: #22d3ee; cursor: pointer; height: 4px; }
+    .slider-ends {
+      display: flex; justify-content: space-between;
+      font-family: 'Rajdhani', sans-serif; font-weight: 600;
+      font-size: 0.65rem; color: var(--muted); margin-top: 3px;
+    }
+
+    /* ── Checkboxes ── */
+    .checks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .check-tile {
+      display: flex; align-items: center; gap: 10px;
+      background: #18181b; border: 1px solid transparent;
+      border-radius: 14px; padding: 11px 13px;
+      cursor: pointer; transition: border-color .2s, background .2s; user-select: none;
+    }
+    .check-tile:hover { background: #1f1f23; }
+    .check-tile input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; }
+    .tile-label {
+      font-family: 'Rajdhani', sans-serif; font-weight: 700;
+      font-size: 0.78rem; letter-spacing: 0.08em;
+    }
+    .tile-eg {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.6rem; color: var(--muted); margin-top: 2px;
+    }
+
+    /* ── Password box ── */
+    .pass-box {
+      position: relative;
+      background: #18181b; border: 1px solid #27272a;
+      border-radius: 15px; padding: 14px 50px 14px 16px;
+      min-height: 54px; display: flex; align-items: center;
+    }
+    #passwordField {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1rem; letter-spacing: 2px;
+      color: var(--text); background: transparent;
+      border: none; outline: none; width: 100%;
+      word-break: break-all; line-height: 1.45;
+    }
+    .ph { color: var(--muted); font-size: 0.74rem; font-style: italic; letter-spacing: 0; font-family: 'Rajdhani', sans-serif; }
+    .copy-btn {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer;
+      color: #fbbf24; font-size: 1rem; padding: 5px;
+      transition: transform .15s, color .15s;
+    }
+    .copy-btn:hover { transform: translateY(-50%) scale(1.2); color: #fde68a; }
+
+    /* ── Strength bar ── */
+    .strength-section { display: flex; flex-direction: column; gap: 6px; }
+    .strength-header { display: flex; justify-content: space-between; align-items: center; }
+    .strength-title {
+      font-family: 'Rajdhani', sans-serif; font-weight: 700;
+      font-size: 0.68rem; color: var(--muted); letter-spacing: 0.12em;
+    }
+    .strength-word {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em;
+      transition: color .3s;
+    }
+    .bar-track { width: 100%; height: 7px; background: #27272a; border-radius: 7px; overflow: hidden; }
+    #strengthBar {
+      height: 100%; width: 0%; border-radius: 7px;
+      transition: width .5s cubic-bezier(.4,0,.2,1), background .5s ease;
+    }
+
+    /* ── Generate button ── */
+    #generateBtn {
+      width: 100%; padding: 15px; border-radius: 15px; border: none;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.82rem; font-weight: 700; letter-spacing: 0.1em;
+      color: #fff; cursor: pointer;
+      background: linear-gradient(135deg, #ef4444, #3b82f6, #10b981);
+      box-shadow: 0 8px 28px rgba(16,185,129,0.2);
+      display: flex; align-items: center; justify-content: center; gap: 9px;
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+    }
+    #generateBtn:hover  { opacity: 0.88; box-shadow: 0 10px 36px rgba(16,185,129,0.3); }
+    #generateBtn:active { transform: scale(0.97); }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      font-family: 'Rajdhani', sans-serif; font-weight: 600;
+      font-size: 0.65rem; color: var(--muted); letter-spacing: 0.05em;
+    }
+    .legend-item { display: flex; align-items: center; gap: 4px; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(70px);
+      background: #22c55e; color: #000;
+      font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 0.65rem; letter-spacing: 0.08em;
+      padding: 8px 20px; border-radius: 30px;
+      transition: transform .3s ease; pointer-events: none; z-index: 999;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<canvas id="matrixCanvas"></canvas>
+
+<div class="wrapper">
+  <div class="card">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">🔐</div>
+        <div>
+          <div class="brand-name">SecurePass</div>
+          <div class="brand-tag">Strong Password Generator</div>
+        </div>
+      </div>
+      <div class="badge"><div class="badge-dot"></div>Ultra Secure</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Slider -->
+    <div>
+      <div class="slider-row">
+        <span class="slider-label"><i class="fa-solid fa-ruler-horizontal" style="margin-right:5px"></i>PASSWORD LENGTH</span>
+        <span class="slider-val" id="lengthValue">16</span>
+      </div>
+      <input type="range" id="lengthSlider" min="8" max="32" value="16" />
+      <div class="slider-ends"><span>8</span><span>32</span></div>
+    </div>
+
+    <!-- Character types -->
+    <div class="checks-grid" id="checkboxGrid"></div>
+
+    <!-- Password display -->
+    <div class="pass-box">
+      <div id="passwordField" class="ph">Click generate ↓</div>
+      <button class="copy-btn" id="copyBtn" title="Copy password"><i class="fa-solid fa-copy"></i></button>
+    </div>
+
+    <!-- Strength bar -->
+    <div class="strength-section">
+      <div class="strength-header">
+        <span class="strength-title"><i class="fa-solid fa-shield-halved" style="margin-right:5px"></i>PASSWORD STRENGTH</span>
+        <span class="strength-word" id="strengthLabel" style="color:var(--muted)">—</span>
+      </div>
+      <div class="bar-track">
+        <div id="strengthBar"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Generate -->
+    <button id="generateBtn">
+      <i class="fa-solid fa-bolt-lightning"></i> GENERATE PASSWORD
+    </button>
+
+    <!-- Legend -->
+    <div class="legend" id="legend"></div>
+
+  </div>
+</div>
+
+<div id="toast">✓ COPIED!</div>
+
+<script>
+const CONFIG = {
+  slider: { min: 8, max: 32, default: 16 },
+
+  charTypes: [
+    { id:'upper',   label:'UPPERCASE', example:'A B C D', icon:'fa-arrow-up',   color:'#f87171', chars:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',  on:true },
+    { id:'lower',   label:'LOWERCASE', example:'a b c d', icon:'fa-arrow-down', color:'#60a5fa', chars:'abcdefghijklmnopqrstuvwxyz',  on:true },
+    { id:'numbers', label:'NUMBERS',   example:'0 1 2 3', icon:'fa-hashtag',    color:'#34d399', chars:'0123456789',                   on:true },
+    { id:'symbols', label:'SYMBOLS',   example:'! @ # $', icon:'fa-at',         color:'#fbbf24', chars:'!@#$%^&*()_+-=[]{}|;:,.<>/?', on:true },
+  ],
+
+  strength: {
+    levels: [
+      { min:0,  max:30,  label:'WEAK',   color:'#ef4444' },
+      { min:30, max:55,  label:'FAIR',   color:'#f97316' },
+      { min:55, max:78,  label:'GOOD',   color:'#eab308' },
+      { min:78, max:101, label:'STRONG', color:'#22c55e' },
+    ],
+  },
+
+  matrix: {
+    chars: 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆｷﾊﾋﾌﾍﾎﾝ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    color: '#22c55e', fontSize: 13, speed: 48, fadeAlpha: 0.08, opacity: 0.18,
+  },
+};
+
+// Build checkboxes
+const grid = document.getElementById('checkboxGrid');
+CONFIG.charTypes.forEach(ct => {
+  const tile = document.createElement('label');
+  tile.className = 'check-tile';
+  tile.innerHTML = `
+    <input type="checkbox" id="${ct.id}" ${ct.on ? 'checked' : ''} style="accent-color:${ct.color}"/>
+    <div>
+      <div class="tile-label" style="color:${ct.color}">
+        <i class="fa-solid ${ct.icon}" style="margin-right:4px"></i>${ct.label}
+      </div>
+      <div class="tile-eg">${ct.example}</div>
+    </div>`;
+  tile.addEventListener('mouseenter', () => tile.style.borderColor = ct.color + '55');
+  tile.addEventListener('mouseleave', () => tile.style.borderColor = 'transparent');
+  tile.querySelector('input').addEventListener('change', () => {
+    const pf = document.getElementById('passwordField');
+    updateStrength(pf.classList.contains('ph') ? '' : pf.textContent);
+  });
+  grid.appendChild(tile);
+});
+
+// Build legend
+const legendEl = document.getElementById('legend');
+CONFIG.charTypes.forEach(ct => {
+  const item = document.createElement('div');
+  item.className = 'legend-item';
+  item.innerHTML = `<span style="color:${ct.color}">●</span>${ct.label}`;
+  legendEl.appendChild(item);
+});
+
+// Slider
+const slider = document.getElementById('lengthSlider');
+const lenVal  = document.getElementById('lengthValue');
+slider.min = CONFIG.slider.min;
+slider.max = CONFIG.slider.max;
+slider.value = CONFIG.slider.default;
+lenVal.textContent = CONFIG.slider.default;
+slider.addEventListener('input', () => {
+  lenVal.textContent = slider.value;
+  const pf = document.getElementById('passwordField');
+  updateStrength(pf.classList.contains('ph') ? '' : pf.textContent);
+});
+
+// Password generation
+function getRandom(s) { return s[Math.floor(Math.random() * s.length)]; }
+function shuffle(a)   { return a.sort(() => Math.random() - 0.5); }
+let currentPassword = '';
+
+function generatePassword() {
+  const length      = parseInt(slider.value);
+  const activeTypes = CONFIG.charTypes.filter(ct => document.getElementById(ct.id)?.checked);
+  if (!activeTypes.length) { alert("Select at least one character type!"); return; }
+
+  let pool  = activeTypes.map(ct => ct.chars).join('');
+  let chars = activeTypes.map(ct => getRandom(ct.chars));
+  for (let i = 0; i < length - chars.length; i++) chars.push(getRandom(pool));
+  shuffle(chars);
+  currentPassword = chars.join('');
+
+  const pf = document.getElementById('passwordField');
+  pf.classList.remove('ph');
+  pf.textContent = currentPassword;
+  updateStrength(currentPassword);
+}
+
+function scorePassword(pass) {
+  const length    = parseInt(slider.value);
+  const typeCount = CONFIG.charTypes.filter(ct => document.getElementById(ct.id)?.checked).length;
+  let score = (length / CONFIG.slider.max) * 58 + (typeCount / CONFIG.charTypes.length) * 38;
+  if (pass) {
+    if (/[A-Z]/.test(pass))        score = Math.min(100, score + 2);
+    if (/[a-z]/.test(pass))        score = Math.min(100, score + 2);
+    if (/[0-9]/.test(pass))        score = Math.min(100, score + 2);
+    if (/[^a-zA-Z0-9]/.test(pass)) score = Math.min(100, score + 4);
+  }
+  return Math.min(100, Math.max(5, score));
+}
+
+function updateStrength(pass) {
+  const score = scorePassword(pass);
+  const level = CONFIG.strength.levels.find(l => score >= l.min && score < l.max)
+             || CONFIG.strength.levels[CONFIG.strength.levels.length - 1];
+
+  const bar = document.getElementById('strengthBar');
+  bar.style.width      = score + '%';
+  bar.style.background = level.color;
+
+  const lbl = document.getElementById('strengthLabel');
+  lbl.textContent = level.label;
+  lbl.style.color = level.color;
+}
+
+document.getElementById('generateBtn').addEventListener('click', generatePassword);
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  if (!currentPassword) return;
+  navigator.clipboard.writeText(currentPassword).then(() => {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  });
+});
+
+// Matrix rain
+const canvas = document.getElementById('matrixCanvas');
+const ctx    = canvas.getContext('2d');
+canvas.style.opacity = CONFIG.matrix.opacity;
+let W, H, cols, drops;
+
+function resizeCanvas() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  cols  = Math.floor(W / CONFIG.matrix.fontSize);
+  drops = new Array(cols).fill(1);
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function drawMatrix() {
+  ctx.fillStyle = `rgba(9,9,11,${CONFIG.matrix.fadeAlpha})`;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = CONFIG.matrix.color;
+  ctx.font      = `${CONFIG.matrix.fontSize}px monospace`;
+  drops.forEach((y, i) => {
+    const ch = CONFIG.matrix.chars[Math.floor(Math.random() * CONFIG.matrix.chars.length)];
+    ctx.fillText(ch, i * CONFIG.matrix.fontSize, y * CONFIG.matrix.fontSize);
+    if (y * CONFIG.matrix.fontSize > H && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  });
+}
+setInterval(drawMatrix, CONFIG.matrix.speed);
+
+updateStrength('');
+</script>
+</body>
+</html>
